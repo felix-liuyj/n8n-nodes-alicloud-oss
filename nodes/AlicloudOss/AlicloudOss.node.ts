@@ -26,7 +26,7 @@ import {
 	NodeConnectionType,
 } from 'n8n-workflow';
 
-import { Buffer } from 'buffer';
+import type { Buffer } from 'buffer';
 import OSS from 'ali-oss';
 
 /* -------------------------------------------------------------------
@@ -138,9 +138,11 @@ export class AlicloudOss implements INodeType {
 				if (operation === 'upload') {
 					const objectKey = this.getNodeParameter('objectKey', i) as string;
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
-					const binaryData = this.helpers.assertBinaryData(i, binaryPropertyName);
+					this.helpers.assertBinaryData(i, binaryPropertyName);
+					// 由 n8n 解析内联数据或存储引用，避免把存储标识当作文件上传。
+					const buffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 
-					const putRes = await client.put(objectKey, Buffer.from(binaryData.data));
+					const putRes = await client.put(objectKey, buffer);
 					returnData.push({ json: { success: true, url: putRes.url, objectKey } });
 				} else if (operation === 'download') {
 					/* --------------------------- Download --------------------------- */
