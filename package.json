@@ -22,12 +22,12 @@
     "url": "https://github.com/felix-liuyj/n8n-nodes-alicloud-oss.git"
   },
   "engines": {
-    "node": ">=20.15"
+    "node": ">=22"
   },
   "main": "index.js",
   "scripts": {
     "build": "npx rimraf dist && tsc && gulp build:icons",
-    "test": "npm run build && node --test tests/upload.test.cjs",
+    "test": "npm run build && node --test tests/*.test.cjs",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",
     "lint": "eslint nodes credentials package.json",
@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@types/ali-oss-v6": "npm:@types/ali-oss@6.23.5",
+    "@types/node": "^22.20.8",
     "@typescript-eslint/parser": "~8.32.0",
     "eslint": "^8.57.0",
     "eslint-plugin-n8n-nodes-base": "^1.16.3",
@@ -63,7 +64,7 @@
   },
   "overrides": {
     "xml2js": {
-      "sax": "1.8.1"
+      "sax": "2.0.0"
     }
   }
 }

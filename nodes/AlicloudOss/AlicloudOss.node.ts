@@ -10,6 +10,7 @@
  *   • 下载文件 (download)
  *   • 列出对象   (list)
  *   • 删除文件   (delete)
+ *   • 按分类调用 SDK (sdk)
  * ---------------------------------------------------------------------
  * 作者：Felix Liu (Cambria Tech) — 2025‑08‑05
  */
@@ -27,6 +28,9 @@ import {
 
 import type { Buffer } from 'buffer';
 import OSS from 'ali-oss-v6';
+import { callSdk } from './sdk';
+import { objectKey as validateKey } from './sdkArguments';
+import { sdkProperties } from './sdkMethods';
 
 /* -------------------------------------------------------------------
  * 节点实现
@@ -57,14 +61,16 @@ export class AlicloudOss implements INodeType {
 				name: 'operation',
 				type: 'options',
 				options: [
-					{ name: 'Upload', value: 'upload' },
+					{ name: 'Delete', value: 'delete' },
 					{ name: 'Download', value: 'download' },
 					{ name: 'List Objects', value: 'list' },
-					{ name: 'Delete', value: 'delete' },
+					{ name: 'SDK Call', value: 'sdk' },
+					{ name: 'Upload', value: 'upload' },
 				],
 				default: 'upload',
 				noDataExpression: true,
 			},
+			...sdkProperties,
 			{
 				displayName: 'Object Key',
 				name: 'objectKey',
@@ -133,9 +139,11 @@ export class AlicloudOss implements INodeType {
 			const operation = this.getNodeParameter('operation', i) as string;
 
 			try {
-				/* --------------------------- Upload --------------------------- */
-				if (operation === 'upload') {
-					const objectKey = this.getNodeParameter('objectKey', i) as string;
+				if (operation === 'sdk') {
+					returnData.push(await callSdk(this, i, client, credentials.bucket));
+				} else if (operation === 'upload') {
+					/* --------------------------- Upload --------------------------- */
+					const objectKey = validateKey(this.getNodeParameter('objectKey', i));
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
 					this.helpers.assertBinaryData(i, binaryPropertyName);
 					// 由 n8n 解析内联数据或存储引用，避免把存储标识当作文件上传。
@@ -145,7 +153,7 @@ export class AlicloudOss implements INodeType {
 					returnData.push({ json: { success: true, url: putRes.url, objectKey } });
 				} else if (operation === 'download') {
 					/* --------------------------- Download --------------------------- */
-					const objectKey = this.getNodeParameter('objectKey', i) as string;
+					const objectKey = validateKey(this.getNodeParameter('objectKey', i));
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
 
 					const getRes = await client.get(objectKey);
@@ -174,14 +182,18 @@ export class AlicloudOss implements INodeType {
 					}
 				} else if (operation === 'delete') {
 					/* --------------------------- Delete --------------------------- */
-					const objectKey = this.getNodeParameter('objectKey', i) as string;
+					const objectKey = validateKey(this.getNodeParameter('objectKey', i));
 					await client.delete(objectKey);
 					returnData.push({ json: { success: true, objectKey } });
+				} else {
+					throw invalidOperation();
 				}
 			} catch (error) {
 				const errMsg = (error as Error).message;
 				if (this.continueOnFail()) {
-					returnData.push({ json: { error: errMsg } });
+					const failed: INodeExecutionData = { json: { error: errMsg } };
+					if (operation === 'sdk') failed.pairedItem = { item: i };
+					returnData.push(failed);
 					continue;
 				}
 				throw error;
@@ -190,4 +202,8 @@ export class AlicloudOss implements INodeType {
 
 		return [returnData];
 	}
+}
+
+function invalidOperation() {
+	return new Error('请选择支持的 OSS 操作');
 }
