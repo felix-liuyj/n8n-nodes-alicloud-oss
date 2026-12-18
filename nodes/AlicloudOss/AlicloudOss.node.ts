@@ -126,6 +126,8 @@ export class AlicloudOss implements INodeType {
 			accessKeySecret: credentials.accessKeySecret,
 			bucket: credentials.bucket,
 			endpoint: credentials.endpoint || undefined,
+			secure: true, // 强制使用 HTTPS
+			timeout: 60000, // 60 秒超时
 		});
 
 		for (let i = 0; i < items.length; i++) {
