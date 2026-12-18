@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { test } = require('node:test');
-const OSS = require('ali-oss');
+const OSS = require('ali-oss-v6');
 const { AlicloudOss } = require('../dist/nodes/AlicloudOss/AlicloudOss.node.js');
 
 // 在 SDK 构造好 PUT 请求之后拦截，测试不访问云端。
