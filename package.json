@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-alicloud-oss",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "description": "Alicloud OSS node for n8n",
   "keywords": [
     "n8n-community-node-package",
@@ -36,7 +36,8 @@
     "publicPublish": "npm publish --access public"
   },
   "files": [
-    "dist"
+    "dist/credentials",
+    "dist/nodes"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
