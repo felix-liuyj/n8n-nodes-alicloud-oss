@@ -2,16 +2,18 @@
 
 [![npm 版本](https://img.shields.io/npm/v/n8n-nodes-alicloud-oss)](https://www.npmjs.com/package/n8n-nodes-alicloud-oss)
 [![许可证 MIT](https://img.shields.io/badge/license-MIT-287950)](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/LICENSE.md)
-[![Node.js 20.15 起](https://img.shields.io/badge/Node.js-%3E%3D20.15-397545)](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/package.json)
+[![Node.js 22 起](https://img.shields.io/badge/Node.js-%3E%3D22-397545)](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/package.json)
 [![ali-oss SDK](https://img.shields.io/badge/SDK-ali--oss-cc5200)](https://github.com/ali-sdk/ali-oss)
 
-在自托管 n8n 中使用 **Alicloud OSS** 节点上传、下载、列举和删除阿里云 OSS 对象。你可以把 HTTP 请求返回的文件存到指定目录，也可以按前缀列出对象，逐个下载给后续节点处理。
+在自托管 n8n 中使用 **Alicloud OSS** 上传、下载、列举和删除阿里云 OSS 对象。通过 [SDK Call](#sdk-call) 还可以分片上传、处理图片、读取 Bucket 配置或生成短时下载链接。
+
+> **升级到 0.1.2**　请先确认 n8n 使用 Node.js 22 或更高版本。本版修复了旧版热更新时找不到 `sax/lib/sax.js` 的问题。原有四项操作和凭据名称保持不变。
 
 > **从 0.0.x 升级**　[0.1.0](https://www.npmjs.com/package/n8n-nodes-alicloud-oss/v/0.1.0) 修复了上传后文件变成 Base64 文本、`database` 或 `filesystem-v2` 的问题。保留原有节点配置即可。已损坏的对象需要从原文件重新上传。
 
 ## 目录
 
-[快速开始](#快速开始) · [凭据配置](#凭据配置) · [操作与输出](#操作与输出) · [故障排查](#故障排查)
+[快速开始](#快速开始) · [凭据配置](#凭据配置) · [操作与输出](#操作与输出) · [SDK Call](#sdk-call) · [故障排查](#故障排查)
 
 [项目结构](#项目结构) · [开发与验证](#开发与验证) · [部署与发布](#部署与发布) · [文档与维护](#文档与维护)
 
@@ -21,7 +23,7 @@
 
 在允许安装社区节点的自托管 n8n 中，使用 Owner 或 Admin 账号打开 **Instance settings > Community nodes**。
 
-- **首次安装**　选择 **Install**，输入 `n8n-nodes-alicloud-oss`，检查包名并确认安装。要固定版本，可输入 `n8n-nodes-alicloud-oss@0.1.1`。
+- **首次安装**　选择 **Install**，输入 `n8n-nodes-alicloud-oss`，检查包名并确认安装。要固定版本，可输入 `n8n-nodes-alicloud-oss@0.1.2`。
 - **已有安装**　在列表中找到该包，选择 **Update** 更新到最新版本。
 
 也可以使用运行 n8n 的系统账号[手动安装](https://docs.n8n.io/integrations/community-nodes/installation/manual-install/)。使用默认用户目录时执行以下命令，然后重启 n8n。
@@ -29,7 +31,7 @@
 ```sh
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --save-exact n8n-nodes-alicloud-oss@0.1.1
+npm install --save-exact n8n-nodes-alicloud-oss@0.1.2
 npm ls n8n-nodes-alicloud-oss --depth=0
 ```
 
@@ -64,6 +66,7 @@ npm ls n8n-nodes-alicloud-oss --depth=0
 | Download | 按对象键下载。JSON 输出 `objectKey`，文件写入指定的二进制字段。 |
 | List Objects | 按可选的 **Prefix** 过滤。每个匹配对象输出一个条目，可读取 `name`、`size` 等字段。 |
 | Delete | 按对象键删除，成功时输出 `success` 和 `objectKey`。执行前请核对 Bucket 及所有输入项。 |
+| SDK Call | 按分类选择方法。每项输入对应一项结果，读取 `method`、`result` 和可用的 `statusCode`、`requestId`。 |
 
 - **Object Key**（`objectKey`）用于上传、下载和删除。填写 Bucket 内的完整键，例如 `reports/2026/summary.pdf`，无需添加 Bucket 名或 `oss://`。
 - **Binary Property**（`binaryPropertyName`）是上传的来源字段或下载的目标字段，默认值为 `data`。
@@ -74,6 +77,41 @@ npm ls n8n-nodes-alicloud-oss --depth=0
 将 **List Objects** 的 **Prefix** 设为 `reports/2026/`。在输出中选取目标文件，再将每项的 `name` 拖入 **Download** 的 **Object Key**。下游节点可直接读取下载后的二进制字段。
 
 批量上传时，每项应使用不同的对象键。若启用了出错后继续执行，请检查各输出项的 `error` 字段，单独重试失败项。
+
+## SDK Call
+
+选择 **Operation > SDK Call**，再选 **SDK Category** 和 **SDK Method**。在 **Arguments (JSON)** 填写一个对象。方法旁标有 `?` 的字段可省略，填写时去掉问号。无参数时填 `{}`。参数按名称传入，不要填写 SDK 的位置参数数组。
+
+| 分类 | 可用操作 |
+| --- | --- |
+| Object | 列举和版本查询、元数据、标签、软链接、复制、解冻、异步抓取、删除、读取对象 ACL |
+| File Transfer | `put`、`putStream`、`append`、`get`、`getStream` |
+| Multipart | 自动分片上传和复制，初始化、上传或复制分片、列举、完成和中止任务 |
+| Object URL | 普通链接或临时 GET 签名链接 |
+| Image & Live Channel | 图片处理并另存、直播频道和历史查询、生成点播列表 |
+| Bucket (Read Only) | 查询配置、容量、版本、清单等。仅 `listBuckets` 列举账号获准查看的 Bucket，其他方法使用凭据绑定的 Bucket。 |
+
+**权限边界**　SDK Call 不开放 Bucket 写入、ACL 或策略修改、频道配置变更、切换 Bucket、底层请求和任意签名。不能通过 JSON 传入本机路径、请求头、回调或端点。请在 RAM 侧同时限制凭据权限。
+
+**写入或签名**　在确认框输入选中的方法名，大小写必须一致。例如选择 `copy` 时输入 `copy`。该配置会应用到每次执行的所有输入项。写入可能覆盖同名对象，删除前请检查版本和备份。批量删除后请核对 `result.unconfirmed`，其中列出未取得删除回执的键。
+
+### 参数示例
+
+| 方法 | Arguments (JSON) |
+| --- | --- |
+| `listV2` | `{"query":{"prefix":"reports/","max-keys":50}}` |
+| `get` | `{"name":"photos/a.jpg","options":{"process":"image/resize,w_640"}}` |
+| `getObjectMeta` | `{"name":"reports/file.pdf"}` |
+| `copy` | `{"sourceName":"in/a.pdf","name":"out/a.pdf"}` |
+| `multipartUpload` | `{"name":"in/video.mp4","options":{"partSize":5242880,"parallel":3}}` |
+| `putObjectTagging` | `{"name":"in/a.pdf","tags":{"stage":"draft"}}` |
+| `signatureUrlV4` | `{"name":"reports/file.pdf","expires":300}` |
+| `getBucketStat` | `{}` |
+
+- **分页**　从 `result.objects` 取出本页，若 `result.isTruncated` 为真，下一次将 `result.nextContinuationToken` 传给 `query.continuationToken`，保留原筛选条件。
+- **文件**　上传从 **Input Binary Field** 读取，下载写到 **Output Binary Field**，默认均为 `data`。上传会先读取完整输入文件，处理大文件时请预留内存。`uploadPart` 的 `start` 包含起始字节，`end` 不含结束字节，省略时取整个输入。
+- **异步抓取**　`postAsyncFetch` 使用 `name` 和不含账号密码的 HTTPS `url`。任务受理后将 `result.taskId` 传给 `getAsyncFetch` 的 `taskId` 查询完成状态。
+- **临时链接**　签名只允许 GET，默认 300 秒，最长 3,600 秒。链接在 `result.value`，有效期内持有者可以读取文件。请限制执行历史的访问和保存期限。
 
 ## 故障排查
 
@@ -90,7 +128,7 @@ npm ls n8n-nodes-alicloud-oss --depth=0
 ```text
 nodes/AlicloudOss/   节点参数、执行逻辑和图标
 credentials/         OSS 凭据定义
-tests/               上传回归测试
+tests/               二进制传输、SDK 调用和权限边界测试
 gulpfile.js          复制节点资源
 dist/                TypeScript 编译产物和资源
 ```
@@ -99,7 +137,7 @@ dist/                TypeScript 编译产物和资源
 
 ### 技术栈
 
-节点用 TypeScript 编写，通过 `n8n-workflow` 定义接口，使用阿里云官方 `ali-oss` SDK 访问对象。本包要求 Node.js 20.15 或更高版本。部署时还需满足所用 n8n 版本对 Node.js 的要求。
+节点用 TypeScript 编写，通过 `n8n-workflow` 定义接口，使用阿里云官方 `ali-oss` SDK 访问对象。npm 别名 `ali-oss-v6` 用于隔离热更新前后的依赖路径。本包要求 Node.js 22 或更高版本。部署时还需满足所用 n8n 版本对 Node.js 的要求。
 
 在仓库根目录使用 npm 和已提交的锁文件安装依赖。
 
@@ -109,7 +147,7 @@ npm test
 npm run lint
 ```
 
-`npm test` 会重新构建节点，再用 Node.js 测试运行器检查文件字节、批量上传和异常处理。测试在 SDK 发出网络请求前拦截 PUT，无需云端密钥。要验证实际凭据和网络，请执行[上传下载示例](#上传并取回第一个文件)。
+`npm test` 会重新构建节点，检查 SDK 方法、权限边界、文件字节和异常处理。测试使用请求拦截和临时本地 HTTP 服务，无需云端密钥。要验证实际凭据和网络，请执行[上传下载示例](#上传并取回第一个文件)。
 
 修改 TypeScript 时可运行 `npm run dev` 监听编译。修改图标后运行 `npm run build` 重新复制资源。
 
