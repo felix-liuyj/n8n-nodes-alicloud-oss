@@ -1,8 +1,8 @@
 # n8n 阿里云 OSS 节点
 
 [![npm 版本](https://img.shields.io/npm/v/n8n-nodes-alicloud-oss)](https://www.npmjs.com/package/n8n-nodes-alicloud-oss)
-[![许可证 MIT](https://img.shields.io/badge/license-MIT-287950)](LICENSE.md)
-[![Node.js 20.15 起](https://img.shields.io/badge/Node.js-%3E%3D20.15-397545)](package.json)
+[![许可证 MIT](https://img.shields.io/badge/license-MIT-287950)](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/LICENSE.md)
+[![Node.js 20.15 起](https://img.shields.io/badge/Node.js-%3E%3D20.15-397545)](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/package.json)
 [![ali-oss SDK](https://img.shields.io/badge/SDK-ali--oss-cc5200)](https://github.com/ali-sdk/ali-oss)
 
 在自托管 n8n 中使用 **Alicloud OSS** 节点上传、下载、列举和删除阿里云 OSS 对象。你可以把 HTTP 请求返回的文件存到指定目录，也可以按前缀列出对象，逐个下载给后续节点处理。
@@ -21,7 +21,7 @@
 
 在允许安装社区节点的自托管 n8n 中，使用 Owner 或 Admin 账号打开 **Instance settings > Community nodes**。
 
-- **首次安装**　选择 **Install**，输入 `n8n-nodes-alicloud-oss`，检查包名并确认安装。要固定版本，可输入 `n8n-nodes-alicloud-oss@0.1.0`。
+- **首次安装**　选择 **Install**，输入 `n8n-nodes-alicloud-oss`，检查包名并确认安装。要固定版本，可输入 `n8n-nodes-alicloud-oss@0.1.1`。
 - **已有安装**　在列表中找到该包，选择 **Update** 更新到最新版本。
 
 也可以使用运行 n8n 的系统账号[手动安装](https://docs.n8n.io/integrations/community-nodes/installation/manual-install/)。使用默认用户目录时执行以下命令，然后重启 n8n。
@@ -29,7 +29,7 @@
 ```sh
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --save-exact n8n-nodes-alicloud-oss@0.1.0
+npm install --save-exact n8n-nodes-alicloud-oss@0.1.1
 npm ls n8n-nodes-alicloud-oss --depth=0
 ```
 
@@ -134,4 +134,4 @@ npm pack --dry-run
 
 ### 许可证
 
-本项目采用 [MIT 许可证](LICENSE.md)。
+本项目采用 [MIT 许可证](https://github.com/felix-liuyj/n8n-nodes-alicloud-oss/blob/master/LICENSE.md)。
